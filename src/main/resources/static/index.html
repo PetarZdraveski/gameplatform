@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GameStats — Leaderboard</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #050510;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Animated background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(0, 180, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(0, 100, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 80%, rgba(0, 50, 200, 0.03) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Grid lines background */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-image:
+                linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ===== HEADER ===== */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 0;
+            background: linear-gradient(180deg, rgba(0,10,30,0.98) 0%, rgba(5,5,16,0.95) 100%);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+            box-shadow: 0 4px 40px rgba(0, 212, 255, 0.1);
+        }
+
+        .header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 25px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #00d4ff, #0055ff);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 212, 255, 0.4); }
+            50% { box-shadow: 0 0 35px rgba(0, 212, 255, 0.7); }
+        }
+
+        .logo-text h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.6em;
+            font-weight: 900;
+            background: linear-gradient(90deg, #00d4ff, #ffffff, #00d4ff);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: shine 3s linear infinite;
+        }
+
+        @keyframes shine {
+            to { background-position: 200% center; }
+        }
+
+        .logo-text p {
+            color: rgba(0, 212, 255, 0.6);
+            font-size: 0.75em;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .header-live {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 255, 100, 0.1);
+            border: 1px solid rgba(0, 255, 100, 0.3);
+            padding: 8px 16px;
+            border-radius: 20px;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: #00ff88;
+            border-radius: 50%;
+            animation: blink 1.5s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .header-live span {
+            color: #00ff88;
+            font-size: 0.8em;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        /* ===== CONTAINER ===== */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ===== STATS BAR ===== */
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-bottom: 35px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(0,20,50,0.8), rgba(0,10,30,0.9));
+            border: 1px solid rgba(0, 212, 255, 0.15);
+            border-radius: 16px;
+            padding: 25px 30px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .stat-card:hover {
+            border-color: rgba(0, 212, 255, 0.4);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.1);
+        }
+
+        .stat-card:hover::before { opacity: 1; }
+
+        .stat-icon {
+            width: 55px;
+            height: 55px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            flex-shrink: 0;
+        }
+
+        .stat-icon.blue { background: rgba(0, 212, 255, 0.15); border: 1px solid rgba(0, 212, 255, 0.3); }
+        .stat-icon.green { background: rgba(0, 255, 136, 0.15); border: 1px solid rgba(0, 255, 136, 0.3); }
+        .stat-icon.gold { background: rgba(255, 200, 0, 0.15); border: 1px solid rgba(255, 200, 0, 0.3); }
+
+        .stat-info h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #fff;
+            line-height: 1;
+        }
+
+        .stat-info p {
+            color: rgba(255,255,255,0.4);
+            font-size: 0.8em;
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* ===== ACTIONS ROW ===== */
+        .actions-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 25px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .search-wrapper {
+            flex: 1;
+            min-width: 250px;
+            position: relative;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: rgba(0, 212, 255, 0.5);
+            font-size: 1em;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 13px 20px 13px 45px;
+            background: rgba(0, 20, 50, 0.8);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 12px;
+            color: #fff;
+            font-size: 0.95em;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .search-box::placeholder { color: rgba(255,255,255,0.2); }
+
+        .search-box:focus {
+            border-color: rgba(0, 212, 255, 0.6);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.1);
+        }
+
+        .btn {
+            padding: 13px 22px;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.9em;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d4ff, #0088ff);
+            color: #000;
+            box-shadow: 0 4px 15px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 212, 255, 0.5);
+        }
+
+        .btn-green {
+            background: linear-gradient(135deg, #00ff88, #00cc66);
+            color: #000;
+            box-shadow: 0 4px 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .btn-green:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 255, 136, 0.5);
+        }
+
+        .btn-orange {
+            background: linear-gradient(135deg, #ffaa00, #ff6600);
+            color: #000;
+            box-shadow: 0 4px 15px rgba(255, 170, 0, 0.3);
+        }
+
+        .btn-orange:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 170, 0, 0.5);
+        }
+
+        .btn-ghost {
+            background: rgba(0, 212, 255, 0.1);
+            color: #00d4ff;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-ghost:hover {
+            background: rgba(0, 212, 255, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* ===== TABLE ===== */
+        .table-wrapper {
+            background: linear-gradient(135deg, rgba(0,15,40,0.9), rgba(0,8,25,0.95));
+            border: 1px solid rgba(0, 212, 255, 0.12);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .table-header {
+            padding: 20px 25px;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .table-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9em;
+            color: rgba(0, 212, 255, 0.8);
+            letter-spacing: 2px;
+        }
+
+        .table-count {
+            font-size: 0.8em;
+            color: rgba(255,255,255,0.3);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            padding: 14px 20px;
+            text-align: left;
+            font-size: 0.72em;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: rgba(0, 212, 255, 0.5);
+            font-weight: 600;
+            background: rgba(0, 212, 255, 0.03);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.08);
+        }
+
+        td {
+            padding: 16px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            font-size: 0.9em;
+        }
+
+        tbody tr {
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        tbody tr:hover {
+            background: rgba(0, 212, 255, 0.05);
+        }
+
+        tbody tr:hover td:nth-child(2) a {
+            color: #00d4ff !important;
+        }
+
+        tbody tr:last-child td { border-bottom: none; }
+
+        /* Rank badges */
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8em;
+            font-weight: 700;
+        }
+
+        .rank-1 .rank-badge { background: linear-gradient(135deg, #ffd700, #ffaa00); color: #000; box-shadow: 0 0 15px rgba(255,215,0,0.4); }
+        .rank-2 .rank-badge { background: linear-gradient(135deg, #c0c0c0, #888); color: #000; box-shadow: 0 0 10px rgba(192,192,192,0.3); }
+        .rank-3 .rank-badge { background: linear-gradient(135deg, #cd7f32, #8B4513); color: #fff; box-shadow: 0 0 10px rgba(205,127,50,0.3); }
+        .rank-other .rank-badge { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.4); border: 1px solid rgba(255,255,255,0.08); }
+
+        .player-name a {
+            color: #fff;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95em;
+            transition: color 0.2s;
+        }
+
+        .elo-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85em;
+            font-weight: 700;
+            color: #00d4ff;
+        }
+
+        .wins-value { color: #00ff88; font-weight: 600; }
+        .losses-value { color: #ff4455; font-weight: 600; }
+        .kd-value { color: #ffaa00; font-weight: 600; }
+        .neutral-value { color: rgba(255,255,255,0.6); }
+
+        .winrate-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .winrate-bar-bg {
+            width: 60px;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .winrate-bar-fill {
+            height: 100%;
+            border-radius: 2px;
+            background: linear-gradient(90deg, #00d4ff, #00ff88);
+        }
+
+        .winrate-text {
+            color: rgba(255,255,255,0.7);
+            font-size: 0.85em;
+            min-width: 40px;
+        }
+
+        /* ===== MODALS ===== */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active { display: flex; }
+
+        .modal {
+            background: linear-gradient(135deg, rgba(0,15,40,0.98), rgba(0,8,25,0.99));
+            border: 1px solid rgba(0, 212, 255, 0.25);
+            border-radius: 20px;
+            padding: 35px;
+            min-width: 420px;
+            position: relative;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.8), 0 0 40px rgba(0,212,255,0.1);
+            animation: modal-in 0.3s ease;
+        }
+
+        @keyframes modal-in {
+            from { opacity: 0; transform: scale(0.9) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .modal-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1em;
+            color: #00d4ff;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .modal input, .modal select {
+            width: 100%;
+            padding: 13px 16px;
+            margin-bottom: 12px;
+            background: rgba(0,20,50,0.8);
+            border: 1px solid rgba(0,212,255,0.2);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.95em;
+            font-family: 'Inter', sans-serif;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .modal input:focus, .modal select:focus {
+            border-color: rgba(0,212,255,0.6);
+            box-shadow: 0 0 15px rgba(0,212,255,0.1);
+        }
+
+        .modal select option { background: #0a0a20; }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn-cancel {
+            background: rgba(255,255,255,0.05);
+            color: rgba(255,255,255,0.5);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .btn-cancel:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateY(-2px);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 18px; right: 20px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(255,255,255,0.4);
+            width: 30px; height: 30px;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .close-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
+
+        .alert {
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            display: none;
+            font-size: 0.9em;
+        }
+
+        .alert-success { background: rgba(0,255,136,0.1); border: 1px solid rgba(0,255,136,0.3); color: #00ff88; }
+        .alert-error { background: rgba(255,68,85,0.1); border: 1px solid rgba(255,68,85,0.3); color: #ff4455; }
+
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(0,212,255,0.2), transparent);
+            margin: 12px 0;
+        }
+
+        .no-results {
+            text-align: center;
+            color: rgba(255,255,255,0.2);
+            padding: 40px;
+            font-size: 0.9em;
+        }
+
+        /* Loading animation */
+        .loading-row td {
+            text-align: center;
+            padding: 40px;
+            color: rgba(0,212,255,0.4);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        tbody tr {
+            animation: fadeIn 0.3s ease forwards;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-inner">
+        <div class="logo">
+            <div class="logo-icon">🎮</div>
+            <div class="logo-text">
+                <h1>GAMESTATS</h1>
+                <p>Competitive Analytics Platform</p>
+            </div>
+        </div>
+        <div class="header-live">
+            <div class="live-dot"></div>
+            <span>LIVE</span>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+    <div class="stats-bar">
+        <div class="stat-card">
+            <div class="stat-icon blue">👥</div>
+            <div class="stat-info">
+                <h3 id="total-players">-</h3>
+                <p>Total Players</p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon green">⚔️</div>
+            <div class="stat-info">
+                <h3 id="total-matches">-</h3>
+                <p>Matches Played</p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-icon gold">🏆</div>
+            <div class="stat-info">
+                <h3 id="top-player">-</h3>
+                <p>Top Player</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="actions-row">
+        <div class="search-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-box" id="search-input"
+                   placeholder="Search players..." oninput="filterTable()">
+        </div>
+        <button class="btn btn-green" onclick="openModal('add-player-modal')">➕ Add Player</button>
+        <button class="btn btn-orange" onclick="openModal('record-match-modal')">⚔️ Record Match</button>
+        <button class="btn btn-primary" onclick="simulate()">⚡ Simulate</button>
+    </div>
+
+    <div class="table-wrapper">
+        <div class="table-header">
+            <span class="table-title">🏆 LEADERBOARD</span>
+            <span class="table-count" id="showing-count"></span>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th style="width:60px">Rank</th>
+                <th>Player</th>
+                <th>ELO</th>
+                <th>Wins</th>
+                <th>Losses</th>
+                <th>Kills</th>
+                <th>Deaths</th>
+                <th>K/D</th>
+                <th>Win Rate</th>
+            </tr>
+            </thead>
+            <tbody id="leaderboard-body">
+            <tr class="loading-row"><td colspan="9">Loading players...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Player Modal -->
+<div class="modal-overlay" id="add-player-modal">
+    <div class="modal">
+        <button class="close-btn" onclick="closeModal('add-player-modal')">×</button>
+        <div class="modal-title">➕ Add New Player</div>
+        <div class="alert alert-success" id="add-success">Player created successfully!</div>
+        <div class="alert alert-error" id="add-error"></div>
+        <input type="text" id="new-username" placeholder="Username" />
+        <input type="email" id="new-email" placeholder="Email Address" />
+        <div class="modal-actions">
+            <button class="btn btn-green" onclick="addPlayer()">Create Player</button>
+            <button class="btn btn-cancel" onclick="closeModal('add-player-modal')">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Record Match Modal -->
+<div class="modal-overlay" id="record-match-modal">
+    <div class="modal">
+        <button class="close-btn" onclick="closeModal('record-match-modal')">×</button>
+        <div class="modal-title">⚔️ Record Match</div>
+        <div class="alert alert-success" id="match-success">Match recorded!</div>
+        <div class="alert alert-error" id="match-error"></div>
+        <select id="winner-select"><option value="">🏆 Select Winner...</option></select>
+        <input type="number" id="winner-kills" placeholder="Winner Kills" min="0" />
+        <input type="number" id="winner-deaths" placeholder="Winner Deaths" min="0" />
+        <div class="divider"></div>
+        <select id="loser-select"><option value="">💀 Select Loser...</option></select>
+        <input type="number" id="loser-kills" placeholder="Loser Kills" min="0" />
+        <input type="number" id="loser-deaths" placeholder="Loser Deaths" min="0" />
+        <div class="modal-actions">
+            <button class="btn btn-orange" onclick="recordMatch()">Record Match</button>
+            <button class="btn btn-cancel" onclick="closeModal('record-match-modal')">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let allPlayers = [];
+
+    async function loadLeaderboard() {
+        const res = await fetch('/api/players/leaderboard');
+        allPlayers = await res.json();
+
+        document.getElementById('total-players').textContent = allPlayers.length;
+        if (allPlayers.length > 0) {
+            document.getElementById('top-player').textContent = allPlayers[0].username;
+        }
+
+        populateSelects();
+        renderTable(allPlayers);
+
+        const matchRes = await fetch('/api/matches');
+        const matches = await matchRes.json();
+        document.getElementById('total-matches').textContent = matches.length;
+    }
+
+    function renderTable(players) {
+        const tbody = document.getElementById('leaderboard-body');
+        document.getElementById('showing-count').textContent =
+            `Showing ${players.length} of ${allPlayers.length} players`;
+
+        if (players.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="no-results">No players found</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = players.map((p, i) => {
+            const rank = allPlayers.indexOf(p) + 1;
+            const kd = p.deaths > 0 ? (p.kills / p.deaths).toFixed(2) : p.kills;
+            const total = p.wins + p.losses;
+            const winPct = total > 0 ? ((p.wins / total) * 100).toFixed(1) : '0.0';
+            const rankClass = rank <= 3 ? `rank-${rank}` : 'rank-other';
+            const rankDisplay = rank === 1 ? '1' : rank === 2 ? '2' : rank === 3 ? '3' : rank;
+
+            return `<tr class="${rankClass}" onclick="window.location='/player.html?id=${p.id}'">
+                <td><span class="rank-badge">${rankDisplay}</span></td>
+                <td class="player-name"><a href="/player.html?id=${p.id}" onclick="event.stopPropagation()">${p.username}</a></td>
+                <td><span class="elo-value">${Math.round(p.eloRating)}</span></td>
+                <td><span class="wins-value">${p.wins}</span></td>
+                <td><span class="losses-value">${p.losses}</span></td>
+                <td><span class="neutral-value">${p.kills}</span></td>
+                <td><span class="neutral-value">${p.deaths}</span></td>
+                <td><span class="kd-value">${kd}</span></td>
+                <td>
+                    <div class="winrate-bar">
+                        <div class="winrate-bar-bg">
+                            <div class="winrate-bar-fill" style="width:${winPct}%"></div>
+                        </div>
+                        <span class="winrate-text">${winPct}%</span>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    function filterTable() {
+        const query = document.getElementById('search-input').value.toLowerCase();
+        const filtered = allPlayers.filter(p => p.username.toLowerCase().includes(query));
+        renderTable(filtered);
+    }
+
+    function populateSelects() {
+        const winnerSelect = document.getElementById('winner-select');
+        const loserSelect = document.getElementById('loser-select');
+        winnerSelect.innerHTML = '<option value="">🏆 Select Winner...</option>';
+        loserSelect.innerHTML = '<option value="">💀 Select Loser...</option>';
+        allPlayers.forEach(p => {
+            winnerSelect.innerHTML += `<option value="${p.id}">${p.username}</option>`;
+            loserSelect.innerHTML += `<option value="${p.id}">${p.username}</option>`;
+        });
+    }
+
+    async function addPlayer() {
+        const username = document.getElementById('new-username').value.trim();
+        const email = document.getElementById('new-email').value.trim();
+        if (!username || !email) { showAlert('add-error', 'Please fill in all fields!'); return; }
+        const res = await fetch('/api/players', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, email })
+        });
+        if (res.ok) {
+            showAlert('add-success', '');
+            document.getElementById('new-username').value = '';
+            document.getElementById('new-email').value = '';
+            setTimeout(() => { closeModal('add-player-modal'); loadLeaderboard(); }, 1000);
+        } else {
+            const msg = await res.text();
+            showAlert('add-error', msg);
+        }
+    }
+
+    async function recordMatch() {
+        const winnerId = document.getElementById('winner-select').value;
+        const loserId = document.getElementById('loser-select').value;
+        const winnerKills = parseInt(document.getElementById('winner-kills').value);
+        const winnerDeaths = parseInt(document.getElementById('winner-deaths').value);
+        const loserKills = parseInt(document.getElementById('loser-kills').value);
+        const loserDeaths = parseInt(document.getElementById('loser-deaths').value);
+        if (!winnerId || !loserId) { showAlert('match-error', 'Please select both players!'); return; }
+        if (winnerId === loserId) { showAlert('match-error', 'Winner and loser cannot be the same!'); return; }
+        if (isNaN(winnerKills) || isNaN(winnerDeaths) || isNaN(loserKills) || isNaN(loserDeaths)) {
+            showAlert('match-error', 'Please fill in all kill/death values!'); return;
+        }
+        const res = await fetch('/api/matches', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ winnerId: parseInt(winnerId), loserId: parseInt(loserId),
+                winnerKills, winnerDeaths, loserKills, loserDeaths })
+        });
+        if (res.ok) {
+            showAlert('match-success', '');
+            setTimeout(() => { closeModal('record-match-modal'); loadLeaderboard(); }, 1000);
+        } else {
+            const msg = await res.text();
+            showAlert('match-error', msg);
+        }
+    }
+
+    async function simulate() {
+        const btn = event.target;
+        btn.textContent = '⏳ Simulating...';
+        btn.disabled = true;
+        await fetch('/api/matches/simulate', { method: 'POST' });
+        await loadLeaderboard();
+        btn.textContent = '⚡ Simulate';
+        btn.disabled = false;
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('active'); }
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('active');
+        document.querySelectorAll('.alert').forEach(a => a.style.display = 'none');
+    }
+    function showAlert(id, msg) {
+        const el = document.getElementById(id);
+        if (msg) el.textContent = msg;
+        el.style.display = 'block';
+        setTimeout(() => el.style.display = 'none', 3000);
+    }
+
+    loadLeaderboard();
+</script>
+</body>
+</html>

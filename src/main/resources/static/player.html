@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Player Profile — GameStats</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;500;600&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #050510;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background:
+                radial-gradient(ellipse at 20% 50%, rgba(0, 180, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(0, 100, 255, 0.05) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-image:
+                linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ===== HEADER ===== */
+        header {
+            position: relative;
+            z-index: 10;
+            background: linear-gradient(180deg, rgba(0,10,30,0.98) 0%, rgba(5,5,16,0.95) 100%);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+            box-shadow: 0 4px 40px rgba(0, 212, 255, 0.1);
+        }
+
+        .header-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px 30px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .back-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: rgba(0, 212, 255, 0.7);
+            text-decoration: none;
+            font-size: 0.9em;
+            font-weight: 500;
+            padding: 8px 16px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 10px;
+            transition: all 0.3s;
+            background: rgba(0, 212, 255, 0.05);
+        }
+
+        .back-btn:hover {
+            color: #00d4ff;
+            border-color: rgba(0, 212, 255, 0.5);
+            background: rgba(0, 212, 255, 0.1);
+            transform: translateX(-3px);
+        }
+
+        .header-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-logo span {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1em;
+            font-weight: 700;
+            color: rgba(255,255,255,0.4);
+        }
+
+        .header-logo span.sep { color: rgba(0,212,255,0.3); margin: 0 5px; }
+        .header-logo span.current { color: #fff; }
+
+        /* ===== CONTAINER ===== */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ===== PROFILE HERO ===== */
+        .profile-hero {
+            background: linear-gradient(135deg, rgba(0,20,60,0.8), rgba(0,10,30,0.9));
+            border: 1px solid rgba(0, 212, 255, 0.15);
+            border-radius: 20px;
+            padding: 35px 40px;
+            margin-bottom: 30px;
+            display: flex;
+            align-items: center;
+            gap: 35px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .profile-hero::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 3px;
+            background: linear-gradient(90deg, transparent, #00d4ff, #0055ff, transparent);
+        }
+
+        .profile-hero::after {
+            content: '';
+            position: absolute;
+            top: -50%; right: -10%;
+            width: 300px; height: 300px;
+            background: radial-gradient(circle, rgba(0,212,255,0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .avatar-wrapper {
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .avatar {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #00d4ff, #0055ff);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5em;
+            font-weight: 900;
+            color: #fff;
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+
+        .avatar-rank {
+            position: absolute;
+            bottom: -8px;
+            right: -8px;
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            border-radius: 8px;
+            padding: 4px 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7em;
+            font-weight: 700;
+            color: #000;
+            box-shadow: 0 0 10px rgba(255,215,0,0.4);
+        }
+
+        .profile-info {
+            flex: 1;
+        }
+
+        .profile-info h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.2em;
+            font-weight: 900;
+            color: #fff;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+        .profile-badges {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .badge-elo {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: #00d4ff;
+        }
+
+        .badge-wins {
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid rgba(0, 255, 136, 0.3);
+            color: #00ff88;
+        }
+
+        .badge-kd {
+            background: rgba(255, 170, 0, 0.1);
+            border: 1px solid rgba(255, 170, 0, 0.3);
+            color: #ffaa00;
+        }
+
+        /* ===== STATS GRID ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, rgba(0,20,50,0.8), rgba(0,10,30,0.9));
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 16px;
+            padding: 22px;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            border-color: rgba(0, 212, 255, 0.3);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-card .stat-icon {
+            font-size: 1.5em;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .stat-card h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8em;
+            font-weight: 700;
+            margin-bottom: 5px;
+            line-height: 1;
+        }
+
+        .stat-card p {
+            color: rgba(255,255,255,0.35);
+            font-size: 0.75em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .green { color: #00ff88; }
+        .red { color: #ff4455; }
+        .blue { color: #00d4ff; }
+        .orange { color: #ffaa00; }
+
+        /* ===== CHART ===== */
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+
+        .section-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85em;
+            color: rgba(0, 212, 255, 0.7);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        .section-line {
+            flex: 1;
+            height: 1px;
+            background: linear-gradient(90deg, rgba(0,212,255,0.2), transparent);
+        }
+
+        .chart-container {
+            background: linear-gradient(135deg, rgba(0,15,40,0.9), rgba(0,8,25,0.95));
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chart-container::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+            opacity: 0.5;
+        }
+
+        .no-data {
+            text-align: center;
+            color: rgba(255,255,255,0.2);
+            padding: 40px;
+            font-size: 0.9em;
+        }
+
+        /* ===== TABLE ===== */
+        .table-wrapper {
+            background: linear-gradient(135deg, rgba(0,15,40,0.9), rgba(0,8,25,0.95));
+            border: 1px solid rgba(0, 212, 255, 0.1);
+            border-radius: 20px;
+            overflow: hidden;
+            margin-bottom: 40px;
+        }
+
+        .table-wrapper::before {
+            content: '';
+            display: block;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+            opacity: 0.5;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            padding: 14px 20px;
+            text-align: left;
+            font-size: 0.72em;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: rgba(0, 212, 255, 0.5);
+            font-weight: 600;
+            background: rgba(0, 212, 255, 0.03);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.08);
+        }
+
+        td {
+            padding: 15px 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            font-size: 0.9em;
+        }
+
+        tbody tr {
+            transition: all 0.2s ease;
+        }
+
+        tbody tr:hover { background: rgba(0, 212, 255, 0.04); }
+        tbody tr:last-child td { border-bottom: none; }
+
+        .result-win {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(0, 255, 136, 0.1);
+            border: 1px solid rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .result-loss {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(255, 68, 85, 0.1);
+            border: 1px solid rgba(255, 68, 85, 0.2);
+            color: #ff4455;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .rating-positive {
+            color: #00ff88;
+            font-weight: 600;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85em;
+        }
+
+        .rating-negative {
+            color: #ff4455;
+            font-weight: 600;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85em;
+        }
+
+        .match-id {
+            color: rgba(255,255,255,0.3);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8em;
+        }
+
+        .kd-cell {
+            color: #ffaa00;
+            font-weight: 600;
+        }
+
+        .neutral-cell {
+            color: rgba(255,255,255,0.6);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        tbody tr { animation: fadeIn 0.3s ease forwards; }
+    </style>
+</head>
+<body>
+<header>
+    <div class="header-inner">
+        <a href="/" class="back-btn">← Back</a>
+        <div class="header-logo">
+            <span>GAMESTATS</span>
+            <span class="sep">/</span>
+            <span class="current" id="header-username">Profile</span>
+        </div>
+    </div>
+</header>
+
+<div class="container">
+
+    <!-- Profile Hero -->
+    <div class="profile-hero">
+        <div class="avatar-wrapper">
+            <div class="avatar" id="avatar">?</div>
+            <div class="avatar-rank" id="rank-badge">#-</div>
+        </div>
+        <div class="profile-info">
+            <h2 id="username">Loading...</h2>
+            <div class="profile-badges">
+                <div class="badge badge-elo">⚡ ELO: <span id="elo">-</span></div>
+                <div class="badge badge-wins">🏆 <span id="wins-badge">-</span> Wins</div>
+                <div class="badge badge-kd">🎯 K/D: <span id="kd-badge">-</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-icon">🏆</span>
+            <h3 class="green" id="wins">-</h3>
+            <p>Wins</p>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon">💀</span>
+            <h3 class="red" id="losses">-</h3>
+            <p>Losses</p>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon">🎯</span>
+            <h3 class="orange" id="kd">-</h3>
+            <p>K/D Ratio</p>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon">📊</span>
+            <h3 class="blue" id="winrate">-</h3>
+            <p>Win Rate</p>
+        </div>
+    </div>
+
+    <!-- ELO Chart -->
+    <div class="section-header">
+        <span class="section-title">📈 ELO Progression</span>
+        <div class="section-line"></div>
+    </div>
+    <div class="chart-container">
+        <canvas id="eloChart"></canvas>
+        <p id="no-chart-data" class="no-data" style="display:none;">
+            No ELO history yet — play some matches first!
+        </p>
+    </div>
+
+    <!-- Match History -->
+    <div class="section-header">
+        <span class="section-title">⚔️ Match History</span>
+        <div class="section-line"></div>
+    </div>
+    <div class="table-wrapper">
+        <table>
+            <thead>
+            <tr>
+                <th>Match</th>
+                <th>Result</th>
+                <th>Kills</th>
+                <th>Deaths</th>
+                <th>K/D</th>
+                <th>Rating Change</th>
+                <th>Date</th>
+            </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const playerId = params.get('id');
+    if (!playerId) window.location.href = '/';
+
+    let eloChart = null;
+
+    async function loadProfile() {
+        try {
+            // Load stats
+            const statsRes = await fetch(`/api/players/${playerId}/stats`);
+            const stats = await statsRes.json();
+
+            document.getElementById('header-username').textContent = stats.username;
+            document.getElementById('username').textContent = stats.username;
+            document.getElementById('avatar').textContent = stats.username.charAt(0).toUpperCase();
+            document.getElementById('elo').textContent = Math.round(stats.eloRating);
+            document.getElementById('wins').textContent = stats.wins;
+            document.getElementById('losses').textContent = stats.losses;
+            document.getElementById('kd').textContent = stats.kdRatio;
+            document.getElementById('winrate').textContent = stats.winRate + '%';
+            document.getElementById('wins-badge').textContent = stats.wins;
+            document.getElementById('kd-badge').textContent = stats.kdRatio;
+
+            // Get rank from leaderboard
+            const lbRes = await fetch('/api/players/leaderboard');
+            const lb = await lbRes.json();
+            const rank = lb.findIndex(p => p.id == playerId) + 1;
+            document.getElementById('rank-badge').textContent = `#${rank}`;
+
+            // Load ELO history chart
+            const eloRes = await fetch(`/api/players/${playerId}/elo-history`);
+            const eloHistory = await eloRes.json();
+
+            if (eloHistory && eloHistory.length > 0) {
+                const labels = eloHistory.map((e, i) => `#${i + 1}`);
+                const data = eloHistory.map(e => Math.round(e.eloRating));
+                const minVal = Math.min(...data) - 20;
+                const maxVal = Math.max(...data) + 20;
+
+                const ctx = document.getElementById('eloChart').getContext('2d');
+                if (eloChart) eloChart.destroy();
+
+                eloChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'ELO Rating',
+                            data: data,
+                            borderColor: '#00d4ff',
+                            backgroundColor: (context) => {
+                                const chart = context.chart;
+                                const {ctx: c, chartArea} = chart;
+                                if (!chartArea) return 'transparent';
+                                const gradient = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
+                                gradient.addColorStop(0, 'rgba(0, 212, 255, 0.3)');
+                                gradient.addColorStop(1, 'rgba(0, 212, 255, 0.0)');
+                                return gradient;
+                            },
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#00d4ff',
+                            pointBorderColor: '#050510',
+                            pointBorderWidth: 2,
+                            pointRadius: 5,
+                            pointHoverRadius: 8,
+                            tension: 0.4,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        interaction: { intersect: false, mode: 'index' },
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(0,10,30,0.95)',
+                                borderColor: 'rgba(0,212,255,0.3)',
+                                borderWidth: 1,
+                                titleColor: '#00d4ff',
+                                bodyColor: '#fff',
+                                padding: 12,
+                                callbacks: {
+                                    title: (items) => `Match ${items[0].label}`,
+                                    label: (item) => `ELO: ${item.raw}`
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                ticks: { color: 'rgba(255,255,255,0.3)', font: { size: 11 } },
+                                grid: { color: 'rgba(255,255,255,0.04)' },
+                                border: { color: 'rgba(0,212,255,0.1)' }
+                            },
+                            y: {
+                                min: minVal,
+                                max: maxVal,
+                                ticks: { color: 'rgba(255,255,255,0.3)', font: { size: 11 } },
+                                grid: { color: 'rgba(255,255,255,0.04)' },
+                                border: { color: 'rgba(0,212,255,0.1)' }
+                            }
+                        }
+                    }
+                });
+            } else {
+                document.getElementById('eloChart').style.display = 'none';
+                document.getElementById('no-chart-data').style.display = 'block';
+            }
+
+            // Load match history
+            const historyRes = await fetch(`/api/players/${playerId}/history`);
+            const history = await historyRes.json();
+            const tbody = document.getElementById('history-body');
+            tbody.innerHTML = '';
+
+            if (history.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="no-data">No matches yet</td></tr>';
+                return;
+            }
+
+            history.forEach(match => {
+                const kd = match.deaths > 0 ? (match.kills / match.deaths).toFixed(2) : match.kills;
+                const ratingSign = match.ratingChange >= 0 ? '+' : '';
+                const ratingClass = match.ratingChange >= 0 ? 'rating-positive' : 'rating-negative';
+                const date = new Date(match.playedAt).toLocaleDateString();
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td><span class="match-id">#${match.matchId}</span></td>
+                        <td>${match.won
+                            ? '<span class="result-win">✅ WIN</span>'
+                            : '<span class="result-loss">❌ LOSS</span>'}</td>
+                        <td><span class="neutral-cell">${match.kills}</span></td>
+                        <td><span class="neutral-cell">${match.deaths}</span></td>
+                        <td><span class="kd-cell">${kd}</span></td>
+                        <td><span class="${ratingClass}">${ratingSign}${match.ratingChange}</span></td>
+                        <td><span class="neutral-cell">${date}</span></td>
+                    </tr>`;
+            });
+
+        } catch (error) {
+            console.error('Error loading profile:', error);
+        }
+    }
+
+    loadProfile();
+</script>
+</body>
+</html>
